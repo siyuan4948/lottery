@@ -111,6 +111,18 @@
             box-shadow: 0 10px 30px rgba(79, 172, 254, 0.4);
         }
         
+        .btn-toggle {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #333;
+            font-size: 1em;
+            padding: 10px;
+        }
+        
+        .btn-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(168, 237, 234, 0.4);
+        }
+        
         .result {
             text-align: center;
             padding: 30px;
@@ -186,6 +198,72 @@
         .confetti.show {
             display: block;
         }
+        
+        .settings {
+            background: #fff3cd;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .settings.show {
+            display: block;
+        }
+        
+        .settings h3 {
+            margin-bottom: 15px;
+            color: #856404;
+        }
+        
+        .setting-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+        
+        .setting-item label {
+            width: 150px;
+            color: #333;
+        }
+        
+        .setting-item input {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #ffc107;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+        
+        .setting-item input:focus {
+            outline: none;
+            border-color: #ffb300;
+        }
+        
+        .btn-save {
+            background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
+            color: #333;
+            font-size: 1em;
+            padding: 10px 20px;
+            margin-top: 10px;
+        }
+        
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 193, 7, 0.4);
+        }
+        
+        .probability-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #666;
+        }
     </style>
 </head>
 <body>
@@ -193,6 +271,30 @@
     
     <div class="container">
         <h1>🎁 幸运抽奖</h1>
+        
+        <button class="btn btn-toggle" onclick="toggleSettings()">
+            ⚙️ 概率设置（点击展开/隐藏）
+        </button>
+        
+        <div class="settings" id="settings">
+            <h3>🎯 中奖概率设置</h3>
+            <div class="setting-item">
+                <label>🥇 1等奖概率：</label>
+                <input type="text" id="prob-1" placeholder="例如：1% 或 0.01" value="1%">
+            </div>
+            <div class="setting-item">
+                <label>🥈 2等奖概率：</label>
+                <input type="text" id="prob-2" placeholder="例如：2% 或 1/50" value="2%">
+            </div>
+            <div class="setting-item">
+                <label>🥉 3等奖概率：</label>
+                <input type="text" id="prob-3" placeholder="例如：10% 或 1/10" value="10%">
+            </div>
+            <button class="btn btn-save" onclick="saveProbabilities()">💾 保存设置</button>
+            <div class="probability-info" id="probInfo">
+                当前总中奖概率：13% (1等奖1% + 2等奖2% + 3等奖10%)
+            </div>
+        </div>
         
         <div class="prize-info">
             <div class="prize-item">
@@ -236,10 +338,101 @@
             3: { name: '抱枕', count: 10, emoji: '🧸' }
         };
         
+        // 概率配置
+        let probabilities = {
+            1: 0.01,  // 1%
+            2: 0.02,  // 2%
+            3: 0.10   // 10%
+        };
+        
         let winners = JSON.parse(localStorage.getItem('lotteryWinners') || '[]');
+        let settingsVisible = false;
         
         function init() {
+            // 加载保存的概率设置
+            const savedProb = localStorage.getItem('lotteryProbabilities');
+            if (savedProb) {
+                probabilities = JSON.parse(savedProb);
+                document.getElementById('prob-1').value = formatProbability(probabilities[1]);
+                document.getElementById('prob-2').value = formatProbability(probabilities[2]);
+                document.getElementById('prob-3').value = formatProbability(probabilities[3]);
+            }
+            updateProbInfo();
             updateDisplay();
+        }
+        
+        function formatProbability(prob) {
+            // 如果是小数，尝试转换为百分比
+            if (prob < 0.5) {
+                return (prob * 100).toFixed(0) + '%';
+            }
+            return prob.toString();
+        }
+        
+        function parseProbability(str) {
+            str = str.trim();
+            
+            // 百分比格式：50%、50%等
+            if (str.includes('%')) {
+                const num = parseFloat(str.replace('%', ''));
+                if (!isNaN(num)) {
+                    return num / 100;
+                }
+            }
+            
+            // 分数格式：1/50、1/10等
+            if (str.includes('/')) {
+                const parts = str.split('/');
+                if (parts.length === 2) {
+                    const num = parseFloat(parts[0]);
+                    const denom = parseFloat(parts[1]);
+                    if (!isNaN(num) && !isNaN(denom) && denom !== 0) {
+                        return num / denom;
+                    }
+                }
+            }
+            
+            // 小数格式：0.5、0.01等
+            const num = parseFloat(str);
+            if (!isNaN(num)) {
+                // 如果大于1，可能是百分比（如50）
+                if (num > 1) {
+                    return num / 100;
+                }
+                return num;
+            }
+            
+            return 0.01; // 默认1%
+        }
+        
+        function updateProbInfo() {
+            const totalProb = probabilities[1] + probabilities[2] + probabilities[3];
+            const infoEl = document.getElementById('probInfo');
+            infoEl.innerHTML = `
+                <strong>当前总中奖概率：</strong>${(totalProb * 100).toFixed(2)}%<br>
+                1等奖：${(probabilities[1] * 100).toFixed(2)}% | 
+                2等奖：${(probabilities[2] * 100).toFixed(2)}% | 
+                3等奖：${(probabilities[3] * 100).toFixed(2)}%<br>
+                <small>不中奖概率：${((1 - totalProb) * 100).toFixed(2)}%</small>
+            `;
+        }
+        
+        function toggleSettings() {
+            settingsVisible = !settingsVisible;
+            document.getElementById('settings').classList.toggle('show', settingsVisible);
+        }
+        
+        function saveProbabilities() {
+            probabilities[1] = parseProbability(document.getElementById('prob-1').value);
+            probabilities[2] = parseProbability(document.getElementById('prob-2').value);
+            probabilities[3] = parseProbability(document.getElementById('prob-3').value);
+            
+            // 保存到localStorage
+            localStorage.setItem('lotteryProbabilities', JSON.stringify(probabilities));
+            
+            updateProbInfo();
+            
+            alert('✅ 概率设置已保存！\n\n注意：当前概率设置会影响新的抽奖，已抽出的奖品不受影响。');
         }
         
         function updateDisplay() {
@@ -288,19 +481,37 @@
                 return;
             }
             
-            // 随机选择奖品等级
-            const level = remainingPrizes[Math.floor(Math.random() * remainingPrizes.length)];
+            // 根据概率随机抽取
+            const random = Math.random();
+            let cumulativeProb = 0;
+            let selectedLevel = null;
+            
+            // 按概率抽取
+            for (let level of remainingPrizes) {
+                cumulativeProb += probabilities[level];
+                if (random < cumulativeProb) {
+                    selectedLevel = level;
+                    break;
+                }
+            }
+            
+            // 如果随机数大于总概率，不中奖
+            const totalProb = probabilities[1] + probabilities[2] + probabilities[3];
+            if (selectedLevel === null || random >= totalProb) {
+                showResult(false, null, '😢 再接再厉，没有中奖！');
+                return;
+            }
             
             // 中奖！
             const winner = {
-                level: level,
+                level: selectedLevel,
                 time: new Date().toLocaleString('zh-CN')
             };
             winners.push(winner);
             localStorage.setItem('lotteryWinners', JSON.stringify(winners));
             
             updateDisplay();
-            showResult(true, level);
+            showResult(true, selectedLevel);
             launchConfetti();
         }
         

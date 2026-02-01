@@ -284,15 +284,15 @@
             </div>
             <div class="setting-item">
                 <label>🥈 2等奖概率：</label>
-                <input type="text" id="prob-2" placeholder="例如：2% 或 1/50" value="2%">
+                <input type="text" id="prob-2" placeholder="例如：2% 或 1/50" value="1/50">
             </div>
             <div class="setting-item">
                 <label>🥉 3等奖概率：</label>
-                <input type="text" id="prob-3" placeholder="例如：10% 或 1/10" value="10%">
+                <input type="text" id="prob-3" placeholder="例如：10% 或 1/10" value="1/10">
             </div>
             <button class="btn btn-save" onclick="saveProbabilities()">💾 保存设置</button>
             <div class="probability-info" id="probInfo">
-                当前总中奖概率：13% (1等奖1% + 2等奖2% + 3等奖10%)
+                当前总中奖概率：13% (1等奖1% + 2等奖2% = 1/50 + 3等奖10% = 1/10)
             </div>
         </div>
         
@@ -338,11 +338,11 @@
             3: { name: '抱枕', count: 10, emoji: '🧸' }
         };
         
-        // 概率配置
+        // 概率配置（默认：1等奖1%、2等奖1/50即2%、3等奖1/10即10%）
         let probabilities = {
             1: 0.01,  // 1%
-            2: 0.02,  // 2%
-            3: 0.10   // 10%
+            2: 0.02,  // 1/50 = 2%
+            3: 0.10   // 1/10 = 10%
         };
         
         let winners = JSON.parse(localStorage.getItem('lotteryWinners') || '[]');

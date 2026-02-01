@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎁 幸运抽奖</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .prize-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .prize-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .prize-item:last-child {
+            border-bottom: none;
+        }
+        
+        .prize-name {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .prize-count {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .prize-count.empty {
+            background: #ccc;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 20px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        .btn-lottery {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .btn-lottery:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+        }
+        
+        .btn-lottery:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-reset {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .btn-reset:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(79, 172, 254, 0.4);
+        }
+        
+        .result {
+            text-align: center;
+            padding: 30px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        .result.win {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .result.lose {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+        
+        .result-title {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .result-prize {
+            font-size: 1.5em;
+        }
+        
+        .result-empty {
+            background: #f8f9fa;
+            color: #666;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .winner-list {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .winner-list h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .winner-item {
+            padding: 5px 0;
+            color: #666;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .confetti.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="confetti" id="confetti"></div>
+    
+    <div class="container">
+        <h1>🎁 幸运抽奖</h1>
+        
+        <div class="prize-info">
+            <div class="prize-item">
+                <span class="prize-name">🥇 1等奖：苹果手机</span>
+                <span class="prize-count" id="count-1">2</span>
+            </div>
+            <div class="prize-item">
+                <span class="prize-name">🥈 2等奖：自行车</span>
+                <span class="prize-count" id="count-2">5</span>
+            </div>
+            <div class="prize-item">
+                <span class="prize-name">🥉 3等奖：抱枕</span>
+                <span class="prize-count" id="count-3">10</span>
+            </div>
+        </div>
+        
+        <button class="btn btn-lottery" id="lotteryBtn" onclick="drawLottery()">
+            🎰 开始抽奖
+        </button>
+        
+        <button class="btn btn-reset" onclick="resetLottery()">
+            🔄 重置抽奖
+        </button>
+        
+        <div class="result" id="result">
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-prize" id="resultPrize"></div>
+        </div>
+        
+        <div class="winner-list" id="winnerList">
+            <h3>🏆 中奖记录</h3>
+            <div id="winners"></div>
+        </div>
+    </div>
+    
+    <script>
+        // 奖品配置
+        const prizes = {
+            1: { name: '苹果手机', count: 2, emoji: '📱' },
+            2: { name: '自行车', count: 5, emoji: '🚲' },
+            3: { name: '抱枕', count: 10, emoji: '🧸' }
+        };
+        
+        let winners = JSON.parse(localStorage.getItem('lotteryWinners') || '[]');
+        
+        function init() {
+            updateDisplay();
+        }
+        
+        function updateDisplay() {
+            // 更新奖品数量
+            for (let level = 1; level <= 3; level++) {
+                const remaining = prizes[level].count - winners.filter(w => w.level === level).length;
+                const countEl = document.getElementById(`count-${level}`);
+                countEl.textContent = remaining;
+                countEl.classList.toggle('empty', remaining === 0);
+            }
+            
+            // 更新中奖记录
+            const winnersEl = document.getElementById('winners');
+            if (winners.length === 0) {
+                winnersEl.innerHTML = '<p style="color: #999;">暂无中奖记录</p>';
+            } else {
+                winnersEl.innerHTML = winners.map((w, i) => 
+                    `<div class="winner-item">${i + 1}. ${prizes[w.level].emoji} ${prizes[w.level].name} - ${w.time}</div>`
+                ).join('');
+            }
+            
+            // 检查是否所有奖品都已抽完
+            const totalRemaining = Object.values(prizes).reduce((sum, p) => sum + p.count, 0) - winners.length;
+            const btn = document.getElementById('lotteryBtn');
+            btn.disabled = totalRemaining === 0;
+            if (totalRemaining === 0) {
+                btn.textContent = '🎁 奖品已全部抽完';
+            } else {
+                btn.textContent = '🎰 开始抽奖';
+            }
+        }
+        
+        function drawLottery() {
+            // 检查是否还有奖品
+            const remainingPrizes = [];
+            for (let level = 1; level <= 3; level++) {
+                const won = winners.filter(w => w.level === level).length;
+                const remaining = prizes[level].count - won;
+                if (remaining > 0) {
+                    remainingPrizes.push(level);
+                }
+            }
+            
+            if (remainingPrizes.length === 0) {
+                showResult(false, null, '很遗憾，奖品已全部抽完！');
+                return;
+            }
+            
+            // 随机选择奖品等级
+            const level = remainingPrizes[Math.floor(Math.random() * remainingPrizes.length)];
+            
+            // 中奖！
+            const winner = {
+                level: level,
+                time: new Date().toLocaleString('zh-CN')
+            };
+            winners.push(winner);
+            localStorage.setItem('lotteryWinners', JSON.stringify(winners));
+            
+            updateDisplay();
+            showResult(true, level);
+            launchConfetti();
+        }
+        
+        function showResult(isWin, level, message) {
+            const resultEl = document.getElementById('result');
+            const titleEl = document.getElementById('resultTitle');
+            const prizeEl = document.getElementById('resultPrize');
+            
+            resultEl.classList.remove('win', 'lose', 'result-empty', 'show');
+            
+            if (isWin) {
+                resultEl.classList.add('win');
+                titleEl.textContent = '🎉 恭喜中奖！';
+                prizeEl.textContent = `${prizes[level].emoji} ${prizes[level].name}`;
+            } else {
+                resultEl.classList.add('lose');
+                titleEl.textContent = '😢 再接再厉';
+                prizeEl.textContent = message;
+            }
+            
+            resultEl.classList.add('show');
+        }
+        
+        function resetLottery() {
+            if (confirm('确定要重置抽奖吗？所有中奖记录将被清除！')) {
+                winners = [];
+                localStorage.setItem('lotteryWinners', '[]');
+                updateDisplay();
+                document.getElementById('result').classList.remove('show');
+            }
+        }
+        
+        function launchConfetti() {
+            const confettiEl = document.getElementById('confetti');
+            confettiEl.classList.add('show');
+            
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe', '#00f2fe'];
+            
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.cssText = `
+                    position: absolute;
+                    width: 10px;
+                    height: 10px;
+                    background: ${colors[Math.floor(Math.random() * colors.length)]};
+                    left: ${Math.random() * 100}%;
+                    top: -10px;
+                    border-radius: ${Math.random() > 0.5 ? '50%' : '0'};
+                    animation: fall ${2 + Math.random() * 2}s linear forwards;
+                `;
+                confettiEl.appendChild(confetti);
+            }
+            
+            setTimeout(() => {
+                confettiEl.classList.remove('show');
+                confettiEl.innerHTML = '';
+            }, 4000);
+        }
+        
+        // 添加彩带飘落动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fall {
+                to {
+                    transform: translateY(100vh) rotate(720deg);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // 初始化
+        init();
+    </script>
+</body>
+</html>
